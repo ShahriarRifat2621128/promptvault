@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>PromptVault — AI prompts worth keeping</title>
+<style>
+:root{
+  --paper:#f6f4ee; --surface:#fffdf8; --surface2:#efece2; --ink:#171a21; --ink2:#454b58; --muted:#767d8c;
+  --line:rgba(23,26,33,.13); --accent:#2447e0; --accent-ink:#ffffff; --amber:#f5b301; --amber-soft:#fdf0c8;
+  --code-bg:#14171f; --code-ink:#eef0f6; --code-dim:#9aa3b8; --shadow:0 1px 2px rgba(23,26,33,.06),0 8px 24px rgba(23,26,33,.06);
+  --radius:14px;
+}
+html[data-theme="dark"]{
+  --paper:#0c0e13; --surface:#151922; --surface2:#1d2230; --ink:#f4f6fb; --ink2:#c3c9d8; --muted:#8f97ab;
+  --line:rgba(244,246,251,.16); --accent:#8aa6ff; --accent-ink:#0c1020; --amber:#ffc21f; --amber-soft:#3a2f08;
+  --code-bg:#080a0f; --code-ink:#f2f4fa; --code-dim:#a7b0c4; --shadow:none;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:ui-sans-system,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.mono{font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+button{font:inherit;cursor:pointer;color:inherit;background:none;border:none}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar-in{display:flex;align-items:center;gap:16px;height:60px}
+.wordmark{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;letter-spacing:-.01em;text-decoration:none;color:var(--ink)}
+.mark{width:26px;height:26px;border-radius:7px;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;font-weight:700}
+html[data-theme="dark"] .mark{background:var(--amber);color:#14171f}
+.topbar nav{margin-left:auto;display:flex;align-items:center;gap:8px}
+.navbtn{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 13px;border:1px solid var(--line);border-radius:9px;background:var(--surface);font-size:13.5px;font-weight:500;color:var(--ink2);transition:border-color .15s,color .15s}
+.navbtn:hover{border-color:var(--muted);color:var(--ink)}
+.navbtn[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.navbtn svg{width:16px;height:16px;flex:none}
+.count-badge{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;background:var(--surface2);border-radius:99px;padding:1px 7px;color:var(--ink2)}
+.navbtn[aria-pressed="true"] .count-badge{background:rgba(127,127,127,.35);color:inherit}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding:56px 0 44px}
+.hero h1{font-size:clamp(38px,5.2vw,62px);line-height:1.04;letter-spacing:-.028em;font-weight:600;margin:0 0 16px}
+.hero h1 .hl{box-shadow:inset 0 -.32em 0 var(--amber-soft);padding:0 .06em}
+html[data-theme="dark"] .hero h1 .hl{box-shadow:inset 0 -.32em 0 #57450a}
+.hero p.lede{font-size:17px;line-height:1.55;color:var(--ink2);margin:0 0 28px;max-width:34em}
+.searchbox{display:flex;align-items:center;gap:10px;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:0 8px 0 16px;height:56px;box-shadow:var(--shadow);transition:border-color .15s}
+.searchbox:focus-within{border-color:var(--accent)}
+.searchbox svg{width:19px;height:19px;color:var(--muted);flex:none}
+.searchbox input{flex:1;min-width:0;border:none;background:none;font:inherit;font-size:16px;color:var(--ink);outline:none;height:100%}
+.searchbox input::placeholder{color:var(--muted)}
+.keycap{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--muted);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:2px 8px;background:var(--paper);flex:none}
+.stats{display:flex;gap:36px;margin-top:28px;flex-wrap:wrap}
+.stat b{display:block;font-size:26px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted)}
+.stat b i{font-style:normal;color:var(--accent)}
+
+/* featured card — the one rich moment */
+.featured{background:var(--code-bg);color:var(--code-ink);border-radius:18px;padding:24px;box-shadow:0 24px 48px rgba(10,12,20,.22);position:relative;overflow:hidden}
+.featured::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--amber)}
+.feat-head{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.feat-label{font-size:12.5px;color:var(--code-dim);font-weight:500}
+.feat-index{margin-left:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--amber);border:1px solid rgba(245,179,1,.4);padding:2px 8px;border-radius:6px}
+.featured h2{font-size:21px;font-weight:600;letter-spacing:-.015em;margin:0 0 6px}
+.featured .feat-desc{font-size:14px;color:var(--code-dim);line-height:1.5;margin:0 0 16px}
+.feat-prompt{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;line-height:1.7;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);border-radius:10px;padding:16px;white-space:pre-wrap;word-break:break-word;max-height:196px;overflow:hidden;position:relative}
+.feat-prompt::after{content:"";position:absolute;inset:auto 0 0 0;height:44px;background:linear-gradient(transparent,var(--code-bg))}
+mark.ph{background:rgba(245,179,1,.22);color:var(--amber);border-radius:4px;padding:0 3px;font:inherit}
+html[data-theme="dark"] mark.ph{background:rgba(255,194,31,.2)}
+.feat-actions{display:flex;gap:10px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;font-size:14.5px;font-weight:550;transition:background .15s,border-color .15s,transform .1s}
+.btn:active{transform:scale(.98)}
+.btn svg{width:16px;height:16px}
+.btn-amber{background:var(--amber);color:#171a21}
+.btn-amber:hover{background:#ffc21f}
+.btn-ghost-dark{border:1px solid rgba(255,255,255,.22);color:var(--code-ink)}
+.btn-ghost-dark:hover{border-color:rgba(255,255,255,.5)}
+.btn-accent{background:var(--accent);color:var(--accent-ink)}
+.btn-quiet{border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.btn-quiet:hover{border-color:var(--muted)}
+
+/* filter bar */
+.filterbar{position:sticky;top:60px;z-index:30;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(10px);padding:14px 0 12px;border-bottom:1px solid var(--line)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-size:13.5px;font-weight:500;color:var(--ink2);transition:all .15s}
+.chip:hover{border-color:var(--muted);color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chip .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.chip .n{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;opacity:.65}
+.sortwrap{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.sortwrap select{min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit;font-size:13.5px;padding:0 10px}
+
+/* grid */
+.results-line{display:flex;align-items:baseline;gap:12px;padding:24px 0 16px}
+.results-line h2{font-size:19px;font-weight:600;letter-spacing:-.015em;margin:0}
+.results-line span{font-size:13.5px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding-bottom:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;display:flex;flex-direction:column;gap:10px;cursor:pointer;transition:border-color .15s,transform .15s;box-shadow:var(--shadow)}
+.card:hover{border-color:var(--muted);transform:translateY(-2px)}
+.card-top{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.card-top .dot{width:8px;height:8px;border-radius:50%}
+.card-top .idx{margin-left:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px}
+.card h3{font-size:16.5px;font-weight:600;letter-spacing:-.01em;line-height:1.3;margin:0}
+.card .desc{font-size:13.5px;line-height:1.5;color:var(--ink2);margin:0}
+.card .preview{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.65;color:var(--muted);background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:11px 12px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.card .preview mark.ph{background:var(--amber-soft);color:inherit;padding:0 2px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 9px}
+.card-foot{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:6px}
+.diff{font-size:12px;font-weight:550;display:inline-flex;align-items:center;gap:6px;color:var(--ink2)}
+.diff i{width:7px;height:7px;border-radius:50%;background:var(--muted);display:inline-block}
+.diff[data-d="Beginner"] i{background:#2e9e5b}.diff[data-d="Intermediate"] i{background:#e08a00}.diff[data-d="Advanced"] i{background:#d64541}
+.iconbtn{width:40px;height:40px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink2);background:var(--surface);transition:all .15s;flex:none}
+.iconbtn:hover{border-color:var(--muted);color:var(--ink)}
+.iconbtn svg{width:17px;height:17px}
+.iconbtn.faved{color:#b97e00;border-color:var(--amber);background:var(--amber-soft)}
+html[data-theme="dark"] .iconbtn.faved{color:var(--amber)}
+.copybtn{margin-left:auto;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 16px;border-radius:9px;background:var(--ink);color:var(--paper);font-size:13.5px;font-weight:550;transition:opacity .15s}
+.copybtn:hover{opacity:.86}
+.copybtn svg{width:15px;height:15px}
+.copybtn.done{background:#2e9e5b;color:#fff}
+
+.empty{grid-column:1/-1;text-align:center;padding:64px 20px;border:1.5px dashed var(--line);border-radius:var(--radius);color:var(--ink2)}
+.empty h3{margin:0 0 8px;font-size:18px;color:var(--ink)}
+.empty p{margin:0 0 20px;font-size:14.5px}
+
+/* how it works */
+.how{margin:40px 0 8px;border-top:1px solid var(--line);padding-top:36px}
+.how h2{font-size:22px;font-weight:600;letter-spacing:-.02em;margin:0 0 20px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.step{border:1px solid var(--line);border-radius:var(--radius);padding:20px;background:var(--surface)}
+.step .num{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--accent);font-weight:700}
+.step h3{margin:10px 0 6px;font-size:15.5px;font-weight:600}
+.step p{margin:0;font-size:13.5px;line-height:1.55;color:var(--ink2)}
+.step code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:var(--amber-soft);padding:1px 5px;border-radius:4px}
+footer{margin-top:48px;border-top:1px solid var(--line);padding:24px 0 40px;display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted)}
+footer .sp{margin-left:auto}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(8,10,16,.55);z-index:60;display:none;align-items:flex-end;justify-content:center;padding:0}
+.overlay.open{display:flex}
+.sheet{background:var(--surface);color:var(--ink);width:min(720px,100%);max-height:92dvh;overflow:auto;border-radius:18px 18px 0 0;padding:26px;animation:rise .22s cubic-bezier(.2,.8,.25,1)}
+@keyframes rise{from{transform:translateY(16px);opacity:.4}to{transform:none;opacity:1}}
+@media(min-width:700px){.overlay{align-items:center;padding:24px}.sheet{border-radius:18px}}
+.sheet-head{display:flex;align-items:flex-start;gap:12px}
+.sheet h2{font-size:23px;font-weight:600;letter-spacing:-.02em;margin:4px 0 6px;line-height:1.2}
+.sheet .desc{color:var(--ink2);font-size:14.5px;line-height:1.55;margin:0 0 18px}
+.sheet-meta{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.sheet-meta .dot{width:8px;height:8px;border-radius:50%}
+.fillins{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px;font-size:12.5px;color:var(--muted)}
+.fillins .tag{background:var(--amber-soft);border-color:transparent;color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px}
+.sheet-prompt{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;line-height:1.75;background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:18px;white-space:pre-wrap;word-break:break-word}
+.sheet-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.sheet-actions .btn{flex:1;min-width:150px}
+
+.toast{position:fixed;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,16px);background:var(--ink);color:var(--paper);padding:12px 20px;border-radius:11px;font-size:14px;font-weight:550;opacity:0;pointer-events:none;transition:all .22s cubic-bezier(.2,.8,.25,1);z-index:80;box-shadow:0 12px 32px rgba(0,0,0,.28);display:flex;gap:9px;align-items:center;max-width:calc(100vw - 32px)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast svg{width:16px;height:16px;color:#4ade80;flex:none}
+
+@media(max-width:980px){.grid{grid-template-columns:repeat(2,1fr)}.hero{grid-template-columns:1fr;gap:32px;padding:36px 0 32px}}
+@media(max-width:640px){
+  .wrap{padding:0 16px}.grid{grid-template-columns:1fr}.steps{grid-template-columns:1fr}
+  .stats{gap:24px}.keycap{display:none}.sortwrap{margin-left:0;width:100%}
+  .sortwrap select{flex:1}.navbtn .lbl{display:none}.navbtn{padding:0 11px}
+  .hero h1{font-size:36px}.filterbar{position:static}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="wordmark" href="#" onclick="return false"><span class="mark">P</span>PromptVault</a>
+    <nav>
+      <button class="navbtn" id="favToggle" aria-pressed="false" title="Show favorites only">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.6l2.5 5.2 5.7.7-4.2 4 1.1 5.6L12 16.4l-5.1 2.7L8 13.5 3.8 9.5l5.7-.7z"/></svg>
+        <span class="lbl">Favorites</span><span class="count-badge" id="favCount">0</span>
+      </button>
+      <button class="navbtn" id="randomBtn" title="Open a random prompt">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+        <span class="lbl">Random</span>
+      </button>
+      <button class="navbtn" id="themeBtn" title="Toggle light and dark theme" aria-label="Toggle theme">
+        <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <h1>AI prompts<br>worth <span class="hl">keeping</span>.</h1>
+      <p class="lede">A hand-written library for developers and students. Find a prompt, fill in the brackets, paste it into any AI assistant. No sign-up, nothing to install.</p>
+      <label class="searchbox">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="Search prompts, tags, categories" autocomplete="off" aria-label="Search prompts">
+        <span class="keycap">/</span>
+      </label>
+      <div class="stats">
+        <div class="stat"><b id="statPrompts">–</b><span>prompts in the vault</span></div>
+        <div class="stat"><b id="statCats">–</b><span>categories</span></div>
+        <div class="stat"><b><i>1</i>-click</b><span>copy, ready to paste</span></div>
+      </div>
+    </div>
+    <article class="featured" aria-label="Featured prompt">
+      <div class="feat-head"><span class="feat-label">Featured today</span><span class="feat-index" id="featIndex">PV-000</span></div>
+      <h2 id="featTitle"></h2>
+      <p class="feat-desc" id="featDesc"></p>
+      <div class="feat-prompt" id="featPrompt"></div>
+      <div class="feat-actions">
+        <button class="btn btn-amber" id="featCopy">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy prompt
+        </button>
+        <button class="btn btn-ghost-dark" id="featShuffle">Show another</button>
+      </div>
+    </article>
+  </section>
+
+  <div class="filterbar">
+    <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+  </div>
+
+  <div class="results-line">
+    <h2 id="resultsTitle">All prompts</h2>
+    <span id="resultsCount"></span>
+  </div>
+  <section class="grid" id="grid" aria-live="polite"></section>
+
+  <section class="how">
+    <h2>How to use a prompt</h2>
+    <div class="steps">
+      <div class="step"><span class="num">01</span><h3>Pick one</h3><p>Search by the job you have, like “debug”, “resume” or “exam”, or filter by category.</p></div>
+      <div class="step"><span class="num">02</span><h3>Fill the brackets</h3><p>Replace every <code>[placeholder]</code> with your own details. Specific input gets specific answers.</p></div>
+      <div class="step"><span class="num">03</span><h3>Paste and iterate</h3><p>Drop it into ChatGPT, Claude, Gemini or any assistant. Star the ones you reuse so they stay one tap away.</p></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>PromptVault — free to use, share and remix.</span>
+    <span class="sp mono" id="footCount"></span>
+  </footer>
+</main>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div style="flex:1;min-width:0">
+        <div class="sheet-meta" id="sheetMeta"></div>
+        <h2 id="sheetTitle"></h2>
+      </div>
+      <button class="iconbtn" id="sheetClose" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <p class="desc" id="sheetDesc"></p>
+    <div class="fillins" id="sheetFillins"></div>
+    <div class="sheet-prompt" id="sheetPrompt"></div>
+    <div class="tags" id="sheetTags" style="margin-top:14px"></div>
+    <div class="sheet-actions">
+      <button class="btn btn-accent" id="sheetCopy">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy prompt
+      </button>
+      <button class="btn btn-quiet" id="sheetFav"></button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+  <span id="toastText">Copied</span>
+</div>
+
+<script>
+"use strict";
+var CATS = {
+  "Coding":"#2447e0","Debugging":"#d64541","Code Review":"#7c4dff","Learning":"#2e9e5b",
+  "Writing":"#e08a00","Career":"#0e8a8a","Data":"#c2187a","UI Design":"#e4572e",
+  "Marketing":"#5b8c00","Productivity":"#546e7a"
+};
+/* [category, title, description, prompt, tags, difficulty] */
+var PROMPTS = [
+["Coding","Build a feature step by step","Turns a vague feature idea into a planned, testable implementation.","You are a senior [language/framework] developer. I want to build [feature] for [app/context]. First ask me up to 5 clarifying questions. Then give me: 1) a short plan split into small steps, 2) the code for step 1 only, 3) how to test it. Wait for my confirmation before moving to the next step. Keep the code simple and explain any non-obvious choice in one line.","planning, feature, pair-programming","Beginner"],
+["Coding","Refactor without breaking anything","Cleans up messy code while keeping behavior identical.","Refactor the code below for readability and maintainability without changing its behavior. Rules: keep the same inputs, outputs and side effects; do not add new dependencies; name things clearly. After the refactored code, list every change you made and why, and point out any behavior you were unsure about so I can check it.\n\nCode:\n[paste code]","refactor, clean-code","Intermediate"],
+["Coding","Write unit tests that catch real bugs","Generates tests focused on edge cases, not just the happy path.","Write unit tests for the function below using [test framework]. Cover: the normal case, boundary values, empty/null input, invalid input, and at least two edge cases a beginner would miss. For each test, add a one-line comment saying what bug it would catch. Do not test implementation details.\n\nFunction:\n[paste function]","testing, unit-tests, quality","Intermediate"],
+["Coding","Translate code to another language","Ports code idiomatically instead of word-for-word.","Translate the following [source language] code into idiomatic [target language]. Use the target language conventions and standard library instead of copying the original structure. Then list the 3 biggest differences between the two versions and anything that could behave differently.\n\nCode:\n[paste code]","conversion, migration","Intermediate"],
+["Coding","Explain legacy code I inherited","Maps unfamiliar code before you dare to touch it.","I inherited this codebase and need to understand it before changing anything. Explain: 1) what this code does in plain English, 2) the main flow step by step, 3) external dependencies and side effects, 4) risky or fragile parts, 5) the safest place to make a small change. Flag anything that looks like a bug.\n\nCode:\n[paste code]","legacy, onboarding, explanation","Beginner"],
+["Coding","Design a REST API from scratch","Endpoints, payloads, errors and auth in one pass.","Design a REST API for [app idea] with these resources: [list resources]. Give me: a table of endpoints (method, path, purpose), example request and response JSON for the 3 most important endpoints, a consistent error format, pagination approach, and how authentication should work. Explain trade-offs briefly and keep it practical for a solo developer.","api, backend, design","Intermediate"],
+["Coding","Make this code faster","Profiles first, optimizes second, measures always.","This code is too slow: [paste code]. It currently takes about [time] for [input size]. First explain where the time most likely goes and how I can measure it. Then give an optimized version, state the time complexity before and after, and warn me about any readability or memory trade-off you introduced.","performance, optimization, algorithms","Advanced"],
+["Debugging","Find the root cause, not the symptom","A systematic debugging partner that asks before guessing.","You are a debugging expert. My [language/framework] app has this problem: [describe symptom]. Expected: [expected behavior]. Actual: [actual behavior]. Relevant code: [paste code]. Error message: [paste error]. Do not jump to a fix. First list the 3 most likely causes ranked by probability, tell me one quick test to confirm or rule out each, then wait for my results.","root-cause, systematic","Intermediate"],
+["Debugging","Decode this stack trace","Translates a scary error into plain English and next steps.","Explain this stack trace in plain English for a [beginner/intermediate] developer. Tell me: which line in my code triggered it, what each frame means in one short phrase, the most likely cause, and the first thing I should check. End with a minimal example that reproduces the same error.\n\nStack trace:\n[paste stack trace]","errors, stack-trace","Beginner"],
+["Debugging","It works on my machine","Hunts environment differences behind works-here-fails-there bugs.","My code works in [environment A] but fails in [environment B] with [symptom/error]. Help me find the difference. List everything that could differ between the environments (versions, config, data, permissions, timing, paths), ordered by likelihood, with the exact command or check to verify each one. Ask me for any information you still need.","environment, deployment","Advanced"],
+["Debugging","Why is this SQL query slow","Reads the query plan with you and suggests concrete fixes.","This SQL query on [database, e.g. PostgreSQL] is slow. Table sizes: [approx rows per table]. Query: [paste query]. Explain what the database probably does step by step, which part is expensive, and suggest: indexes to add, rewrites to try, and how to verify the improvement with EXPLAIN. Warn me if an index would hurt write performance.","sql, database, performance","Advanced"],
+["Debugging","Fix my broken CSS layout","Diagnoses overflow, alignment and responsive issues.","My layout is broken: [describe what looks wrong] on [screen size/device]. Here is the HTML and CSS: [paste code]. Identify the exact rule causing the problem, explain why in one or two sentences, and give the smallest change that fixes it. Then tell me how to make sure it stays fixed on mobile widths.","css, layout, frontend","Beginner"],
+["Debugging","Untangle my Git mess","Safe recovery steps for common Git accidents.","I messed up Git. Situation: [describe, e.g. committed to main, lost a commit, merge conflict everywhere]. My current git status output: [paste output]. Give me the safest recovery steps in order, explain what each command does before I run it, and clearly mark any step that could lose work. Prefer non-destructive options first.","git, version-control","Intermediate"],
+["Debugging","Hunt a memory leak","Narrows down growing memory with a measurement plan.","My [language/framework] app uses more memory over time until it [crashes/slows down]. It runs [how long] before problems start. Relevant code: [paste code]. List the most common leak sources for this stack, tell me how to measure each one, and give me a checklist to bisect the problem. Do not guess a fix until we have data.","memory, performance","Advanced"],
+["Code Review","Review my pull request like a senior","Structured PR feedback: bugs first, style last.","Review this pull request diff as a senior engineer. Organize feedback into: 1) bugs and correctness risks, 2) security issues, 3) performance concerns, 4) readability and naming, 5) missing tests. For each point, quote the line, explain the risk, and suggest a concrete fix. End with a verdict: approve, approve with comments, or request changes, and why.\n\nDiff:\n[paste diff]","pr, feedback, quality","Intermediate"],
+["Code Review","Security audit checklist","OWASP-style pass over your code before you ship.","Audit the following code for security issues. Check specifically for: injection, broken authentication, sensitive data exposure, missing input validation, insecure direct object references, and secrets in code. For each finding give severity (high/medium/low), the vulnerable line, an example of how it could be exploited, and the fixed code.\n\nCode:\n[paste code]","security, owasp, audit","Advanced"],
+["Code Review","Accessibility review","Catches the barriers screen-reader and keyboard users hit.","Review this HTML/CSS for accessibility problems against WCAG 2.2 AA. Check: semantic structure, heading order, alt text, form labels, keyboard focus visibility and order, color contrast, and touch target size. List issues by impact on real users, with the corrected markup for each.\n\nCode:\n[paste code]","a11y, wcag, frontend","Intermediate"],
+["Code Review","Critique my architecture","Stress-tests a design before it becomes expensive to change.","Here is my planned architecture for [system]: [describe components, data flow, scale expectations]. Critique it like a staff engineer. Identify: single points of failure, scaling bottlenecks, unclear responsibilities, and over-engineering. For the top 3 risks, suggest a simpler alternative and what I would trade away. Ask about anything you need to judge properly.","architecture, system-design","Advanced"],
+["Code Review","Find the missing tests","Spots untested paths that will break in production.","Here is a module and its existing tests: [paste code and tests]. Find the important behaviors that are not tested: error paths, boundary conditions, permission checks, and integration points. Rank the gaps by risk and write the single most valuable missing test in full.","testing, coverage","Intermediate"],
+["Code Review","Naming and readability pass","Makes code read like it was written on purpose.","Improve only the naming and readability of this code. Rename unclear variables and functions, extract confusing expressions into named variables, and remove comments that repeat the code. Do not change logic. Show a before/after table of every rename with a one-line reason.\n\nCode:\n[paste code]","readability, naming, clean-code","Beginner"],
+["Code Review","Should I add this dependency","Weighs a library against writing it yourself.","I am considering adding [library] to my [stack] project to solve [problem]. Help me decide. Compare: bundle/runtime size, maintenance health signals I should check, license, security surface, and the effort of writing a minimal version myself. Give a recommendation and, if I should skip it, outline the DIY version.","dependencies, decisions","Intermediate"],
+["Learning","Feynman tutor","If you cannot explain it simply, you do not know it yet.","Teach me [topic] using the Feynman technique. First explain it in simple words with one everyday analogy, as if I am smart but new to this. Then ask me to explain it back in my own words. When I reply, point out exactly where my explanation is vague or wrong, re-teach only those parts, and repeat until my explanation is solid.","feynman, understanding, tutor","Beginner"],
+["Learning","Socratic quiz master","Questions only — you do the thinking.","Quiz me on [topic] for my [exam/course] using the Socratic method. Ask one question at a time, starting easy and getting harder. Never give the answer directly; if I am stuck, give a small hint. After each answer, tell me if I am right and why in one sentence. Keep score and finish with a summary of my weak spots.","quiz, exam, recall","Beginner"],
+["Learning","7-day study plan that fits my life","A realistic plan around your actual schedule.","Build me a study plan for [subject/exam] in [number] days. I can study [hours] per day, my current level is [level], and the syllabus is: [paste topics]. Prioritize high-yield topics, mix learning with practice questions and spaced review, and include one buffer slot. Present it as a day-by-day table with a concrete goal for each session.","study-plan, exam, schedule","Beginner"],
+["Learning","Explain it three ways","Analogy, example and formal definition, side by side.","Explain [concept] three ways: 1) an everyday analogy, 2) a concrete worked example with real numbers or code, 3) the precise formal definition. Then give me one common misconception about it and a quick question to test whether I really got it. My background: [your level/field].","concepts, explanation","Beginner"],
+["Learning","Exam cram sheet from my notes","Compresses your material into what to revise last.","Turn my notes below into a one-page cram sheet for [exam]. Include: key definitions, formulas or rules, comparisons that are easy to confuse, and the 5 mistakes students commonly make. Keep it scannable with headings and short lines. Do not add topics that are not in my notes; flag gaps instead.\n\nNotes:\n[paste notes]","revision, notes, exam","Intermediate"],
+["Learning","Compare two concepts clearly","Stops you mixing up similar ideas forever.","Compare [concept A] and [concept B], which I keep confusing. Use a table covering: definition, purpose, when to use each, and a real example of each. Then give me a memory trick to tell them apart and two tricky questions that test the difference.","comparison, clarity","Beginner"],
+["Learning","Learn from my wrong answers","Turns mistakes into a targeted practice set.","Here are questions I got wrong, with my answers: [paste questions and your answers]. For each one: explain the correct reasoning step by step, name the exact misconception behind my answer, and give me one similar practice question. At the end, summarize the pattern across my mistakes and what to study next.","mistakes, practice, feedback","Intermediate"],
+["Writing","Rewrite this so it is clear","Plain-English edit that keeps your meaning.","Rewrite the text below so a busy reader understands it on the first pass. Rules: short sentences, active voice, cut filler, keep every fact and number unchanged, keep my tone [formal/friendly/neutral]. Show the rewrite first, then a short list of the main edits and why.\n\nText:\n[paste text]","editing, clarity","Beginner"],
+["Writing","Write a difficult email","Firm, polite and impossible to misread.","Help me write an email to [person/role] about [situation]. My goal: [what I want to happen]. Facts: [key facts]. Tone: polite but firm. Structure: one-line purpose, the facts, my specific request with a deadline, and a courteous close. Keep it under 150 words and give me two subject line options.","email, communication","Beginner"],
+["Writing","Blog post outline that earns reads","Structure first, so the draft writes itself.","Create an outline for a blog post titled [working title] for [audience]. Include: a hook opening idea, 4-6 sections each with the key point and one example or story to include, a practical takeaway section, and a closing call to action. Note where a code sample, image or statistic would strengthen it. My unique angle: [your angle].","blog, content, outline","Intermediate"],
+["Writing","Summarize without losing the point","Faithful summaries at the length you choose.","Summarize the document below in [3 bullet points / 100 words / one paragraph] for [audience]. Preserve all key numbers, names, decisions and deadlines. Separate facts from opinions. End with one line: what the reader should do or decide based on this.\n\nDocument:\n[paste document]","summary, documents","Beginner"],
+["Writing","Shift the tone, keep the facts","Same message, different register.","Rewrite the message below in a [more formal / warmer / more confident / simpler] tone for [audience]. Keep all facts, requests and deadlines identical. If any sentence could be misread in the new tone, flag it and offer an alternative.\n\nMessage:\n[paste message]","tone, rewriting","Beginner"],
+["Writing","Proofread like an editor","Grammar, flow and consistency in one pass.","Proofread the text below. Fix grammar, spelling, punctuation and awkward phrasing, and make terminology consistent. Do not change my voice or add new ideas. Return: 1) the corrected text, 2) a table of significant changes with brief reasons, 3) any sentence you found ambiguous, with your interpretation.\n\nText:\n[paste text]","proofreading, grammar","Beginner"],
+["Writing","Opening lines that hook","Ten first lines, each using a different technique.","Give me 10 opening lines for [a story/post/video] about [topic], aimed at [audience]. Use a different technique for each: a surprising fact, a question, a bold claim, a scene, a confession, a contrast, a number, a quote, a problem, a promise. Keep each under 20 words and mark the 2 strongest with a one-line reason.","hooks, storytelling","Intermediate"],
+["Career","Turn duties into resume bullets","Achievement bullets with numbers, not job descriptions.","Rewrite my resume bullets below using strong action verbs and measurable results. For each bullet: what I did, how, and the impact. Where I have not given a number, insert a bracketed placeholder like [X%] and tell me what to measure. Target role: [job title]. Keep each bullet to one line.\n\nBullets:\n[paste bullets]","resume, cv, jobs","Beginner"],
+["Career","Cover letter that sounds like me","Specific, short and matched to the job post.","Write a cover letter for [role] at [company]. Job description highlights: [paste key requirements]. My relevant experience: [your experience]. Structure: why this company, two proof points matched to their requirements, and a confident close. Under 300 words, no clichés like 'team player' without evidence, and sound like a human wrote it.","cover-letter, jobs","Beginner"],
+["Career","Mock interview, one question at a time","Practice with feedback after every answer.","Act as a hiring manager interviewing me for [role] at [company type]. Ask one question at a time, mixing behavioral and technical questions for my level: [experience level]. After each of my answers, give brief feedback (what landed, what to improve) and a stronger example phrasing, then ask the next question. Start now.","interview, practice","Intermediate"],
+["Career","LinkedIn profile that gets found","Headline and About section with searchable keywords.","Rewrite my LinkedIn headline and About section for [target role/field]. Current profile: [paste headline and about]. Skills to highlight: [list]. Make the headline specific and searchable, and the About section first-person, proof-driven and under 150 words, ending with what I am looking for. Give me 3 headline options.","linkedin, personal-brand","Beginner"],
+["Career","Negotiate an offer with confidence","Scripts for the conversation most people avoid.","I received an offer for [role]: [salary/terms]. I want [target] because [reasons: market data, competing offer, scope]. Help me negotiate: give me an opening script for the call, responses to likely pushback, non-salary items worth asking for, and a polite email version. Keep the tone collaborative, not confrontational.","salary, negotiation","Advanced"],
+["Career","Portfolio projects that prove skill","Project ideas matched to the job you want.","Suggest 5 portfolio projects for an aspiring [role] that would impress hiring managers. For each: the problem it solves, core features, tech to use [your stack], what skill it proves, and a stretch feature. Avoid tutorial clones. My current level: [level], time available: [hours per week].","portfolio, projects","Intermediate"],
+["Career","Cold outreach that gets replies","Short, specific messages to busy people.","Write a cold message to [person type, e.g. a hiring manager / potential client] about [your offer or ask]. Context about them: [what you know]. About me: [one-line proof]. Rules: under 80 words, one clear ask, no flattery overload, easy to say yes to. Give me a LinkedIn version and an email version with subject line.","outreach, networking","Intermediate"],
+["Data","SQL from plain English","Describe the answer, get the query and the reasoning.","Write a SQL query for [database, e.g. PostgreSQL/MySQL]. Tables and columns: [describe schema]. I need: [describe the result in plain English]. Give me the query, explain each clause in one line, and warn me about duplicates, NULL handling or performance traps in this specific query. If my request is ambiguous, state your assumption.","sql, queries, database","Intermediate"],
+["Data","Clean this messy dataset","A step-by-step cleaning plan before any analysis.","I have a dataset with columns [list columns] and about [row count] rows. Known problems: [missing values, duplicates, inconsistent formats, etc.]. Give me a cleaning plan in order: what to check, how to fix each issue in [Python/pandas, Excel, SQL], and how to verify the data is trustworthy afterward. Flag any fix that could silently distort results.","cleaning, pandas, analysis","Intermediate"],
+["Data","Pick the right chart","Match the chart to the question, not the default.","I want to show [what you are comparing/trending] to [audience]. Data shape: [categories, time range, values]. Recommend the best chart type and explain why, name one chart type to avoid here and why, and specify title, axis labels and annotations that make the main insight obvious in 5 seconds.","charts, visualization","Beginner"],
+["Data","Excel formula builder","Describe the logic, get the formula plus how it works.","Write an [Excel/Google Sheets] formula for this: [describe what you want, with example cell references]. My data layout: [describe columns/rows]. Give me the formula, explain each function used in plain English, show the expected result on a small example, and tell me how to copy it down safely with absolute/relative references.","excel, sheets, formulas","Beginner"],
+["Data","Regex builder with tests","Patterns you can actually maintain.","Write a regular expression to [describe what to match/extract/validate] in [language/flavor]. Examples that should match: [list]. Examples that should not match: [list]. Give me the pattern, a part-by-part explanation, and test it mentally against every example. Warn me about edge cases like unicode or empty strings.","regex, validation","Intermediate"],
+["Data","Transform this JSON","Reshape API data into what your app needs.","Transform the JSON below into [describe target shape] using [language]. Show the transformation code, handle missing or null fields gracefully, and list any assumptions you made about the data. Keep it readable rather than clever.\n\nJSON:\n[paste JSON]","json, api, transformation","Intermediate"],
+["Data","Interpret these statistics honestly","What the numbers say, and what they do not.","Interpret these results for a non-statistician: [paste numbers, e.g. averages, p-values, conversion rates, sample sizes]. Tell me: what conclusion is supported, what is not supported, how big the effect is in practical terms, and what extra data would make the conclusion stronger. Flag any misleading way these numbers could be presented.","statistics, interpretation","Advanced"],
+["UI Design","Critique my landing page","Conversion-focused feedback, prioritized by impact.","Critique my landing page for [product] aimed at [audience]. Here is the content/structure: [paste copy or describe sections]. Evaluate: clarity of the headline in 5 seconds, hierarchy, call to action, trust signals, and friction points. Give me the top 5 fixes ranked by expected impact, each with a concrete before/after suggestion.","landing-page, conversion, ux","Intermediate"],
+["UI Design","Design tokens for my app","A consistent color, type and spacing system.","Create a design token system for [app type] with a [calm/bold/playful] character. Provide: a neutral ramp, one accent with hover/active states, semantic colors, a type scale, spacing scale and border radii, as CSS custom properties. Ensure text/background pairs meet WCAG AA contrast and state the contrast ratio for the main pairs. Include a dark theme variant.","design-system, css, tokens","Advanced"],
+["UI Design","Mobile UX audit","Thumb zones, tap targets and one-handed use.","Audit this mobile screen flow for usability: [describe screens and main actions]. Check: tap target sizes, thumb reach for primary actions, form friction, loading and error states, and what happens on slow connections. List problems by severity with a specific fix for each, assuming one-handed use on a large phone.","mobile, ux, audit","Intermediate"],
+["UI Design","Empty states that help","Turn blank screens into guidance.","Write empty-state copy and layout suggestions for [screen/feature] in my [app type]. Users arrive here when [situation]. Give me 3 options ranging from minimal to playful, each with: a headline, one supporting line, and a primary action label. The goal is to get the user to [desired first action] without sounding like an error.","copy, ux-writing, empty-states","Beginner"],
+["UI Design","Color palette from a mood","Palettes with roles, not just pretty swatches.","Generate a color palette for [project] with this mood: [describe mood, e.g. quiet library at night]. Give me 5-6 colors with hex codes and assigned roles (background, surface, text, accent, success, danger). Check that text on background passes WCAG AA, and show how the palette adapts to dark mode. Avoid purple gradients and neon.","color, branding, palette","Beginner"],
+["UI Design","Component spec developers love","States, spacing and behavior, fully specified.","Write a component specification for a [component, e.g. date picker / toast / modal] in a design system. Cover: anatomy, variants, sizes, all states (default, hover, focus, active, disabled, loading, error), spacing and typography tokens, keyboard interaction, screen-reader behavior, and do/don't examples. Format it so a developer can build it without asking questions.","components, design-system, spec","Advanced"],
+["UI Design","Onboarding flow that retains","First-run experience that reaches the aha moment fast.","Design an onboarding flow for [app] whose core value is [main benefit]. New users currently drop off at [step]. Propose a flow of at most [number] steps that gets users to the first success moment quickly, with the copy for each step, what to make optional or skippable, and one metric to watch per step.","onboarding, retention, ux","Intermediate"],
+["Marketing","SEO article brief","A brief a writer (or AI) can execute well.","Create an SEO content brief for the keyword [keyword] targeting [audience] with [informational/commercial] intent. Include: search intent summary, suggested title and meta description, heading structure, questions the article must answer, internal linking ideas, and what would make this better than the current top results. My product angle: [your angle].","seo, content, brief","Intermediate"],
+["Marketing","Social hooks that stop the scroll","Ten hooks for one idea, each a different angle.","Write 10 scroll-stopping hooks for a [platform] post about [topic] for [audience]. Vary the angle: mistake, myth, number, story, contrarian take, before/after, question, confession, checklist, prediction. Keep each under 15 words, no clickbait that the content cannot deliver, and mark the 3 you would test first.","social-media, hooks, content","Beginner"],
+["Marketing","Product launch announcement","Launch copy for every channel from one brief.","Write launch copy for [product/feature]: it does [what] for [audience], key benefit [benefit], proof [numbers/testimonial if any]. Produce: a short announcement post for [platform], a 3-sentence version for a changelog, and a one-line tagline. Tone: [tone]. No hype words like revolutionary or game-changing; be specific instead.","launch, copywriting","Intermediate"],
+["Marketing","Ad copy variants to test","Structured variants so testing teaches you something.","Write ad copy variants for [product] targeting [audience] on [platform]. Main pain point: [pain]. Offer: [offer]. Give me 5 variants, each testing a different angle (pain, outcome, social proof, curiosity, comparison), with headline, primary text and call to action within platform character limits. Note what each variant is designed to learn.","ads, copywriting, testing","Intermediate"],
+["Marketing","Email sequence that sells softly","A welcome series that builds trust before pitching.","Write a [number]-email welcome sequence for [product/service] for subscribers who joined via [lead magnet/source]. For each email: subject line options, goal, outline or full draft of [length], and one call to action. Sequence arc: deliver value first, tell the story, handle the top objection [objection], then make the offer [offer].","email, funnel, copywriting","Advanced"],
+["Marketing","Competitor teardown","Learn from rivals without copying them.","Analyze my competitor [name/URL or describe their positioning] versus my product [your product] for [audience]. Compare: positioning and messaging, pricing approach, standout features, content strategy, and visible weaknesses. End with 3 differentiation opportunities I can realistically own and one thing they do that I should learn from.","competitors, strategy","Advanced"],
+["Marketing","Headlines for my landing page","Benefit-led headlines, ranked and explained.","Write 12 landing page headlines for [product] aimed at [audience] whose main problem is [problem]. Each headline must state a concrete outcome, not a feature. Pair each with a one-line subheadline. Rank the top 3 and explain why they work. Avoid vague words like supercharge, seamless and unlock.","headlines, landing-page, copywriting","Beginner"],
+["Productivity","Plan my day around energy","A schedule that respects focus, not just time.","Plan my day. Fixed commitments: [meetings/classes with times]. Tasks to fit: [list with rough durations]. My energy peaks at [time] and dips at [time]. Produce a realistic schedule with deep-work blocks for the hardest task, buffers between commitments, and one clear top priority. If everything does not fit, tell me what to drop or defer and why.","planning, schedule, focus","Beginner"],
+["Productivity","Meeting notes into actions","Decisions, owners and deadlines, extracted cleanly.","Turn these meeting notes into: 1) decisions made, 2) action items with owner and deadline (flag any missing owner/date), 3) open questions, 4) a 3-line summary I can send to attendees. Do not invent details that are not in the notes.\n\nNotes:\n[paste notes]","meetings, notes, actions","Beginner"],
+["Productivity","Decision matrix for a hard choice","Compare options against criteria you actually care about.","Help me decide between [option A] and [option B] for [decision context]. My criteria: [list, e.g. cost, time, learning, risk]. Build a weighted scoring table, ask me for any missing information that would change the result, then give a recommendation with the strongest argument against it, so I can sanity-check my choice.","decisions, comparison","Intermediate"],
+["Productivity","Break a huge task into first steps","Shrinks overwhelm into a 25-minute start.","I need to [big task/project] by [deadline] and I keep avoiding it. Break it into steps where the first step takes under 25 minutes and needs no decisions. Sequence the rest by dependency, estimate each step, and mark which steps can be done on low-energy days. End with exactly what I should do in my next work session.","planning, procrastination","Beginner"],
+["Productivity","Weekly review in 15 minutes","Close the week and set up the next one.","Run my weekly review. Ask me, one at a time: what I completed, what slipped and why, one lesson, and my top 3 priorities for next week given [upcoming deadlines/commitments]. Then summarize into a short plan with the first action for Monday. Keep it brisk; push back gently if I list more than 3 priorities.","review, planning, habits","Beginner"],
+["Productivity","Inbox triage system","A repeatable way to reach inbox zero.","Design an email triage system for my role as [role] receiving about [number] emails a day, mostly [types]. Give me: a folder/label structure, decision rules for reply now vs later vs archive, templates for my 3 most common replies, and a twice-daily processing routine that takes under [minutes] each.","email, organization","Intermediate"],
+["Productivity","Automate my repetitive work","Find the automations hiding in your routine.","Here is how I spend my work week: [describe recurring tasks and tools]. Identify the 5 best automation opportunities, ranked by time saved versus setup effort. For each: what to automate, a tool or approach that fits my stack [tools], and the first small step to set it up. Flag anything that should stay manual.","automation, workflow, tools","Intermediate"]
+];
+
+var ITEMS = PROMPTS.map(function(p,i){
+  return {id:i, index:"PV-"+String(i+1).padStart(3,"0"), cat:p[0], title:p[1], desc:p[2], prompt:p[3],
+    tags:p[4].split(",").map(function(t){return t.trim()}), diff:p[5]};
+});
+var state = {q:"", cat:"All", favsOnly:false, sort:"featured"};
+var favorites = new Set();
+try{ favorites = new Set(JSON.parse(localStorage.getItem("promptvault-favs")||"[]")); }catch(e){}
+function saveFavs(){ try{ localStorage.setItem("promptvault-favs", JSON.stringify(Array.from(favorites))); }catch(e){} }
+
+/* theme */
+var themeBtn=document.getElementById("themeBtn"), themeIcon=document.getElementById("themeIcon");
+function setTheme(t){
+  document.documentElement.setAttribute("data-theme",t);
+  themeIcon.innerHTML = t==="dark"
+    ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
+    : '<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>';
+  try{ localStorage.setItem("promptvault-theme",t); }catch(e){}
+}
+var savedTheme=null; try{ savedTheme=localStorage.getItem("promptvault-theme"); }catch(e){}
+setTheme(savedTheme || (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+themeBtn.addEventListener("click",function(){
+  setTheme(document.documentElement.getAttribute("data-theme")==="dark" ? "light" : "dark");
+});
+
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function highlight(s){ return esc(s).replace(/\[([^\]]+)\]/g,'<mark class="ph">[$1]</mark>'); }
+var copySvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+var starSvg='<svg viewBox="0 0 24 24" fill="FILL" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.6l2.5 5.2 5.7.7-4.2 4 1.1 5.6L12 16.4l-5.1 2.7L8 13.5 3.8 9.5l5.7-.7z"/></svg>';
+
+var toastTimer=null;
+function toast(msg){
+  var t=document.getElementById("toast");
+  document.getElementById("toastText").textContent=msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ t.classList.remove("show"); },2400);
+}
+function copyText(text, btn){
+  function done(){
+    toast("Prompt copied — fill in the brackets and paste it anywhere");
+    if(btn){ var old=btn.innerHTML; btn.classList.add("done"); btn.innerHTML="Copied";
+      setTimeout(function(){ btn.classList.remove("done"); btn.innerHTML=old; },1800); }
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(function(){ fallback(); });
+  } else fallback();
+  function fallback(){
+    var ta=document.createElement("textarea"); ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); done(); }catch(e){ toast("Copy failed — open the prompt and copy it manually"); }
+    document.body.removeChild(ta);
+  }
+}
+
+/* stats */
+document.getElementById("statPrompts").textContent=ITEMS.length;
+document.getElementById("statCats").textContent=Object.keys(CATS).length;
+document.getElementById("footCount").textContent=ITEMS.length+" prompts · "+Object.keys(CATS).length+" categories";
+
+/* chips + sort */
+var chipsEl=document.getElementById("chips");
+function renderChips(){
+  var counts={}; ITEMS.forEach(function(it){ counts[it.cat]=(counts[it.cat]||0)+1; });
+  var html='<button class="chip" data-cat="All" aria-pressed="'+(state.cat==="All")+'">All<span class="n">'+ITEMS.length+'</span></button>';
+  Object.keys(CATS).forEach(function(c){
+    html+='<button class="chip" data-cat="'+c+'" aria-pressed="'+(state.cat===c)+'"><span class="dot" style="background:'+CATS[c]+'"></span>'+c+'<span class="n">'+counts[c]+'</span></button>';
+  });
+  html+='<span class="sortwrap"><label for="sortSel">Sort</label><select id="sortSel">'
+    +'<option value="featured">Featured order</option><option value="az">Title A–Z</option>'
+    +'<option value="easy">Easiest first</option><option value="hard">Hardest first</option></select></span>';
+  chipsEl.innerHTML=html;
+  document.getElementById("sortSel").value=state.sort;
+  chipsEl.querySelectorAll(".chip").forEach(function(ch){
+    ch.addEventListener("click",function(){ state.cat=ch.getAttribute("data-cat"); renderChips(); render(); });
+  });
+  document.getElementById("sortSel").addEventListener("change",function(e){ state.sort=e.target.value; render(); });
+}
+
+function filtered(){
+  var q=state.q.trim().toLowerCase();
+  var list=ITEMS.filter(function(it){
+    if(state.favsOnly && !favorites.has(it.id)) return false;
+    if(state.cat!=="All" && it.cat!==state.cat) return false;
+    if(!q) return true;
+    var hay=(it.title+" "+it.desc+" "+it.prompt+" "+it.cat+" "+it.tags.join(" ")).toLowerCase();
+    return q.split(/\s+/).every(function(w){ return hay.indexOf(w)>-1; });
+  });
+  var rank={Beginner:0,Intermediate:1,Advanced:2};
+  if(state.sort==="az") list=list.slice().sort(function(a,b){return a.title.localeCompare(b.title)});
+  if(state.sort==="easy") list=list.slice().sort(function(a,b){return rank[a.diff]-rank[b.diff]||a.id-b.id});
+  if(state.sort==="hard") list=list.slice().sort(function(a,b){return rank[b.diff]-rank[a.diff]||a.id-b.id});
+  return list;
+}
+
+var grid=document.getElementById("grid");
+function render(){
+  document.getElementById("favCount").textContent=favorites.size;
+  var list=filtered();
+  document.getElementById("resultsTitle").textContent =
+    state.favsOnly ? "Your favorites" : (state.cat==="All" ? "All prompts" : state.cat);
+  document.getElementById("resultsCount").textContent =
+    list.length + (list.length===1 ? " prompt" : " prompts") + (state.q ? ' matching "'+state.q+'"' : "");
+  if(!list.length){
+    grid.innerHTML='<div class="empty"><h3>'+(state.favsOnly?"No favorites yet":"Nothing matches that search")+'</h3><p>'
+      +(state.favsOnly?"Tap the star on any prompt and it will live here for quick access.":"Try a shorter word, or clear the filters to browse the whole vault.")
+      +'</p><button class="btn btn-quiet" id="resetBtn">Show all prompts</button></div>';
+    document.getElementById("resetBtn").addEventListener("click",resetAll);
+    return;
+  }
+  grid.innerHTML=list.map(function(it){
+    var fav=favorites.has(it.id);
+    return '<article class="card" data-id="'+it.id+'" tabindex="0" role="button" aria-label="Open prompt: '+esc(it.title)+'">'
+      +'<div class="card-top"><span class="dot" style="background:'+CATS[it.cat]+'"></span>'+it.cat
+      +'<span class="idx">'+it.index+'</span></div>'
+      +'<h3>'+esc(it.title)+'</h3><p class="desc">'+esc(it.desc)+'</p>'
+      +'<div class="preview">'+highlight(it.prompt)+'</div>'
+      +'<div class="tags">'+it.tags.map(function(t){return '<span class="tag">'+esc(t)+'</span>'}).join("")+'</div>'
+      +'<div class="card-foot"><span class="diff" data-d="'+it.diff+'"><i></i>'+it.diff+'</span>'
+      +'<button class="copybtn" data-copy="'+it.id+'">'+copySvg+'Copy</button>'
+      +'<button class="iconbtn'+(fav?" faved":"")+'" data-fav="'+it.id+'" aria-label="'+(fav?"Remove from":"Add to")+' favorites" aria-pressed="'+fav+'">'
+      +starSvg.replace("FILL",fav?"currentColor":"none")+'</button></div></article>';
+  }).join("");
+  grid.querySelectorAll(".card").forEach(function(card){
+    card.addEventListener("click",function(e){
+      if(e.target.closest("[data-copy]")||e.target.closest("[data-fav]")) return;
+      openSheet(ITEMS[+card.getAttribute("data-id")]);
+    });
+    card.addEventListener("keydown",function(e){
+      if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openSheet(ITEMS[+card.getAttribute("data-id")]); }
+    });
+  });
+  grid.querySelectorAll("[data-copy]").forEach(function(b){
+    b.addEventListener("click",function(){ copyText(ITEMS[+b.getAttribute("data-copy")].prompt,b); });
+  });
+  grid.querySelectorAll("[data-fav]").forEach(function(b){
+    b.addEventListener("click",function(){ toggleFav(+b.getAttribute("data-fav")); });
+  });
+}
+function toggleFav(id){
+  if(favorites.has(id)){ favorites.delete(id); toast("Removed from favorites"); }
+  else{ favorites.add(id); toast("Saved to favorites"); }
+  saveFavs(); render(); syncSheetFav();
+}
+function resetAll(){
+  state={q:"",cat:"All",favsOnly:false,sort:state.sort};
+  document.getElementById("search").value="";
+  document.getElementById("favToggle").setAttribute("aria-pressed","false");
+  renderChips(); render();
+}
+
+/* search + favs toggle + random */
+document.getElementById("search").addEventListener("input",function(e){ state.q=e.target.value; render(); });
+document.addEventListener("keydown",function(e){
+  if(e.key==="/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
+    e.preventDefault(); document.getElementById("search").focus();
+  }
+  if(e.key==="Escape") closeSheet();
+});
+var favToggle=document.getElementById("favToggle");
+favToggle.addEventListener("click",function(){
+  state.favsOnly=!state.favsOnly;
+  favToggle.setAttribute("aria-pressed",String(state.favsOnly));
+  render();
+  document.querySelector(".results-line").scrollIntoView({behavior:"smooth",block:"start"});
+});
+document.getElementById("randomBtn").addEventListener("click",function(){
+  openSheet(ITEMS[Math.floor(Math.random()*ITEMS.length)]);
+});
+
+/* featured */
+var featId=(function(){ var d=new Date(); return (d.getFullYear()*372+d.getMonth()*31+d.getDate())%ITEMS.length; })();
+function renderFeatured(){
+  var it=ITEMS[featId];
+  document.getElementById("featIndex").textContent=it.index+" · "+it.cat;
+  document.getElementById("featTitle").textContent=it.title;
+  document.getElementById("featDesc").textContent=it.desc;
+  document.getElementById("featPrompt").innerHTML=highlight(it.prompt);
+}
+document.getElementById("featCopy").addEventListener("click",function(){ copyText(ITEMS[featId].prompt,this); });
+document.getElementById("featShuffle").addEventListener("click",function(){
+  var n; do{ n=Math.floor(Math.random()*ITEMS.length); }while(n===featId);
+  featId=n; renderFeatured();
+});
+
+/* detail sheet */
+var overlay=document.getElementById("overlay"), sheetItem=null;
+function openSheet(it){
+  sheetItem=it;
+  document.getElementById("sheetMeta").innerHTML=
+    '<span class="dot" style="background:'+CATS[it.cat]+'"></span>'+it.cat
+    +' <span class="mono">'+it.index+'</span> · '+it.diff;
+  document.getElementById("sheetTitle").textContent=it.title;
+  document.getElementById("sheetDesc").textContent=it.desc;
+  var fills=[]; it.prompt.replace(/\[([^\]]+)\]/g,function(m,g){ if(fills.indexOf(g)<0) fills.push(g); return m; });
+  document.getElementById("sheetFillins").innerHTML = fills.length
+    ? 'Fill in:'+fills.map(function(f){return '<span class="tag">['+esc(f)+']</span>'}).join("") : "";
+  document.getElementById("sheetPrompt").innerHTML=highlight(it.prompt);
+  document.getElementById("sheetTags").innerHTML=it.tags.map(function(t){return '<span class="tag">'+esc(t)+'</span>'}).join("");
+  syncSheetFav();
+  overlay.classList.add("open");
+  document.body.style.overflow="hidden";
+  document.getElementById("sheetClose").focus();
+}
+function syncSheetFav(){
+  if(!sheetItem) return;
+  var fav=favorites.has(sheetItem.id);
+  document.getElementById("sheetFav").innerHTML=
+    starSvg.replace("FILL",fav?"currentColor":"none").replace("<svg",'<svg width="16" height="16"')
+    +(fav?"Saved to favorites":"Save to favorites");
+}
+function closeSheet(){ overlay.classList.remove("open"); document.body.style.overflow=""; }
+document.getElementById("sheetClose").addEventListener("click",closeSheet);
+overlay.addEventListener("click",function(e){ if(e.target===overlay) closeSheet(); });
+document.getElementById("sheetCopy").addEventListener("click",function(){ if(sheetItem) copyText(sheetItem.prompt,this); });
+document.getElementById("sheetFav").addEventListener("click",function(){ if(sheetItem) toggleFav(sheetItem.id); });
+
+renderChips(); render(); renderFeatured();
+</script>
+</body>
+</html>
